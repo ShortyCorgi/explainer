@@ -1,4 +1,7 @@
+import { Lifecycle } from "agents/lifecycle";
 import { DurableObject } from "cloudflare:workers";
+import { chatError, invalidSession, isSessionId, readChatRequest, unavailable } from "./chat-http.ts";
+import { ChatSession, type ChatMessage } from "./chat-session.ts";
 
 interface Env {
   AI: Ai;
@@ -6,56 +9,43 @@ interface Env {
   ASSETS: Fetcher;
 }
 
-type ChatMessage = { role: "user" | "assistant"; content: string };
-
-type ModelResult = { response?: string };
-
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-const MAX_MESSAGE_LENGTH = 1_000;
-const MAX_HISTORY_MESSAGES = 12;
+
+async function callSession(env: Env, sessionId: string, request: Request): Promise<Response> {
+  try {
+    const response = await env.SESSIONS.getByName(sessionId).fetch(request);
+    return response.status === 500 ? unavailable() : response;
+  } catch {
+    return unavailable();
+  }
+}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url);
+    const { pathname } = new URL(request.url);
 
-    if (url.pathname === "/api/chat" && request.method === "POST") {
-      if (Number(request.headers.get("content-length") ?? 0) > 4_096) {
-        return Response.json({ error: "The request is too large." }, { status: 413 });
+    if (pathname === "/api/chat") {
+      if (request.method !== "POST") {
+        return chatError(405, "Use POST to send a chat message.", { Allow: "POST" });
       }
 
-      let body: unknown;
-      try {
-        const rawBody = await request.text();
-        if (rawBody.length > 4_096) {
-          return Response.json({ error: "The request is too large." }, { status: 413 });
-        }
-        body = JSON.parse(rawBody);
-      } catch {
-        return Response.json({ error: "Send a valid JSON request." }, { status: 400 });
-      }
-
-      if (!body || typeof body !== "object") {
-        return Response.json({ error: "A chat message is required." }, { status: 400 });
-      }
-
-      const { sessionId, message } = body as Record<string, unknown>;
-      if (typeof sessionId !== "string" || !/^[a-f0-9-]{36}$/i.test(sessionId)) {
-        return Response.json({ error: "A valid session ID is required." }, { status: 400 });
-      }
-      if (typeof message !== "string" || !message.trim() || message.length > MAX_MESSAGE_LENGTH) {
-        return Response.json({ error: `Enter a message of 1–${MAX_MESSAGE_LENGTH} characters.` }, { status: 400 });
-      }
-
-      const session = env.SESSIONS.getByName(sessionId);
-      return session.fetch("https://session.local/chat", {
+      const data = await readChatRequest(request);
+      if (data instanceof Response) return data;
+      return callSession(env, data.sessionId, new Request("https://session.local/chat", {
         method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message: message.trim() })
-      });
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: data.message })
+      }));
     }
 
-    if (url.pathname === "/api/chat" && request.method !== "OPTIONS") {
-      return new Response("Method not allowed", { status: 405, headers: { Allow: "POST, OPTIONS" } });
+    if (pathname === "/api/history") {
+      if (request.method !== "GET") {
+        return chatError(405, "Use GET to load chat history.", { Allow: "GET" });
+      }
+
+      const sessionId = request.headers.get("X-Explainer-Session");
+      if (!isSessionId(sessionId)) return invalidSession();
+      return callSession(env, sessionId, new Request("https://session.local/history"));
     }
 
     return env.ASSETS.fetch(request);
@@ -63,43 +53,23 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 export class LearningSession extends DurableObject<Env> {
-  async fetch(request: Request): Promise<Response> {
-    if (request.method !== "POST") {
-      return new Response("Method not allowed", { status: 405 });
+  readonly lifecycle = Lifecycle.install(this);
+
+  private readonly session = new ChatSession(
+    {
+      read: () => this.ctx.storage.get<ChatMessage[]>("history"),
+      save: (history) => this.ctx.storage.put("history", history)
+    },
+    (messages) => this.env.AI.run(MODEL, { messages, max_tokens: 400 })
+  );
+
+  async onRequest(request: Request): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    if (pathname === "/history") return this.session.history();
+    if (pathname === "/chat") {
+      const { message } = await request.json<{ message: string }>();
+      return this.session.send(message);
     }
-
-    const body = await request.json<{ message?: unknown }>();
-    if (typeof body.message !== "string") {
-      return Response.json({ error: "A chat message is required." }, { status: 400 });
-    }
-
-    const history = (await this.ctx.storage.get<ChatMessage[]>("history")) ?? [];
-    const messages: ChatMessage[] = [
-      {
-        role: "system",
-        content: "You are Explainer, a friendly learning companion. Explain topics in plain language, use a short example, and keep the answer concise. If the learner asks to be quizzed, ask up to three questions. When they answer, give kind, specific feedback. Do not claim to remember anything outside the conversation history provided."
-      },
-      ...history.slice(-MAX_HISTORY_MESSAGES),
-      { role: "user", content: body.message }
-    ];
-
-    try {
-      const result = await this.env.AI.run(MODEL, { messages, max_tokens: 400 }) as ModelResult;
-      const answer = result.response?.trim();
-      if (!answer) {
-        return Response.json({ error: "The model returned an empty answer. Please try again." }, { status: 502 });
-      }
-
-      const updatedHistory: ChatMessage[] = [
-        ...history,
-        { role: "user", content: body.message },
-        { role: "assistant", content: answer }
-      ].slice(-MAX_HISTORY_MESSAGES);
-      await this.ctx.storage.put("history", updatedHistory);
-
-      return Response.json({ answer, history: updatedHistory });
-    } catch {
-      return Response.json({ error: "I couldn’t get an answer just now. Please try again." }, { status: 502 });
-    }
+    return chatError(404, "Session route not found.");
   }
 }

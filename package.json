@@ -7,11 +7,22 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "test": "npm run test:mut && npm run test:cut && npm run test:it",
+    "test:mut": "node --test test/mut.test.mjs",
+    "test:cut": "node --test test/cut.test.mjs",
+    "test:it": "node --test test/it.test.mjs"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20261228.0",
+    "@cloudflare/workers-types": "5.20261223.1",
+    "playwright": "1.66.1",
     "typescript": "^5.9.3",
-    "wrangler": "^4.54.0"
+    "wrangler": "4.177.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "agents": "0.38.1"
   }
 }

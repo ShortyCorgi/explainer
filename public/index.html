@@ -15,7 +15,6 @@
             <span class="brand-mark" aria-hidden="true">e</span>
             <span>explainer</span>
           </a>
-          <span class="status"><span class="status-dot"></span>Ready to learn</span>
         </header>
 
         <div class="intro">
@@ -23,9 +22,9 @@
           <h1 id="app-title">Make a tricky idea <span>click.</span></h1>
           <p class="intro-copy">Ask about anything. Get a clear explanation, then ask for a quick quiz to see what stuck.</p>
           <div class="suggestions" aria-label="Example topics">
-            <button type="button" class="suggestion">How do APIs work?</button>
-            <button type="button" class="suggestion">Explain compound interest</button>
-            <button type="button" class="suggestion">What is a neural network?</button>
+            <button type="button" class="suggestion" disabled>How do APIs work?</button>
+            <button type="button" class="suggestion" disabled>Explain compound interest</button>
+            <button type="button" class="suggestion" disabled>What is a neural network?</button>
           </div>
         </div>
 
@@ -38,14 +37,18 @@
 
         <form id="chat-form" class="composer">
           <label class="sr-only" for="message-input">Ask a question</label>
-          <textarea id="message-input" name="message" rows="1" maxlength="1000" placeholder="Ask a question or say “quiz me”…" required></textarea>
-          <button id="send-button" type="submit" aria-label="Send message">
+          <textarea id="message-input" name="message" rows="1" maxlength="1000" placeholder="Ask a question or say “quiz me”…" required disabled></textarea>
+          <button id="send-button" type="submit" aria-label="Send message" disabled>
             <span aria-hidden="true">↑</span>
           </button>
         </form>
-        <p class="fine-print">Your recent conversation is saved in this browser session.</p>
+        <div class="chat-feedback">
+          <p id="chat-status" role="status"></p>
+          <button id="reload-history" type="button" hidden>Reload history</button>
+        </div>
+        <p class="fine-print">Recent messages are saved for this browser. Use example topics and avoid personal information.</p>
       </section>
-      <footer class="page-footer">Built on Cloudflare Workers AI and Durable Objects</footer>
+      <footer class="page-footer">Built with Cloudflare Agents and Workers AI</footer>
     </main>
     <script type="module" src="/app.js"></script>
   </body>
