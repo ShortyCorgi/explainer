@@ -21,3 +21,5 @@ npm run dev
 Open the local URL Wrangler prints. Workers AI runs on Cloudflare during local development.
 
 See [PROMPT_HISTORY.md](PROMPT_HISTORY.md) for the prompts used to build the project.
+
+See [the functional and design specification](docs/FSDS.md) for the proposed Cloudflare Agents design and deployment steps.
