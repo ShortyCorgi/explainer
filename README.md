@@ -1,19 +1,16 @@
 # Explainer
 
-Explainer is a small learning companion: ask about a topic, get a plain-language explanation, and ask for a quick quiz. It keeps a short conversation history for each browser session.
+Explainer is an AI study companion built on Cloudflare. Ask it to explain a topic in plain language, then type “quiz me” to practice what you learned. It gives feedback on your answers and remembers recent messages so you can ask follow-up questions.
 
 ## How it works
 
-- `public/` is a lightweight chat interface served as a Cloudflare Worker static asset.
-- `src/index.ts` validates chat requests and routes each browser session to its Durable Object.
-- `LearningSession` coordinates model calls to Workers AI and stores recent messages in Durable Object storage.
-- The model is `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
-
-This covers the assignment’s LLM, coordination, user input, and state requirements with a small architecture. The Worker coordinates the request; the Durable Object gives each session a persistent place for its recent context.
+- A browser chat page sends messages to a Cloudflare Worker.
+- A Durable Object coordinates each session and saves its recent conversation.
+- Llama 3.3 on Workers AI writes explanations, quiz questions, and feedback.
 
 ## Run locally
 
-Requirements: Node.js 20 or newer, npm, and a Cloudflare account with Workers AI enabled.
+With Node.js, npm, and a Cloudflare account, run:
 
 ```sh
 npm install
@@ -21,20 +18,6 @@ npx wrangler login
 npm run dev
 ```
 
-Open the local URL printed by Wrangler. Local development uses Wrangler’s local Durable Object and Workers AI support. If your account requires a local AI binding, run `npx wrangler types` and follow Wrangler’s prompt to enable the local binding.
+Open the local URL Wrangler prints. Workers AI runs on Cloudflare during local development.
 
-## Deploy
-
-```sh
-npm run deploy
-```
-
-Wrangler may ask you to authenticate or configure the account before the first deployment. Local development uses a remote Workers AI binding, so model inference runs on Cloudflare and uses your account’s Workers AI allowance. No API key is stored in this repository.
-
-## Project status
-
-This is an initial starter implementation. The chat flow and session persistence are in place; run it with Cloudflare credentials to confirm the account-specific Workers AI setup before sharing a live demo.
-
-## Prompt history
-
-See [PROMPT_HISTORY.md](PROMPT_HISTORY.md) for the assignment prompt and project prompts used to shape this starter.
+See [PROMPT_HISTORY.md](PROMPT_HISTORY.md) for the prompts used to build the project.
