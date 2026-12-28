@@ -36,4 +36,4 @@ The module, component, and integration tests run without a Cloudflare login. The
 
 Use a restricted demo with example topics. The chat uses a browser session ID and does not implement accounts or request limits.
 
-[Functional and design specification](docs/FSDS.md) · [Prompt history](PROMPT_HISTORY.md)
+[Code guide](docs/CODE_GUIDE.md) · [Functional and design specification](docs/FSDS.md) · [Prompt history](PROMPT_HISTORY.md)

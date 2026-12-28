@@ -1,6 +1,6 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 
-// This worker only runs in the local integration suite.
+/** Replaces the Workers AI binding in integration tests with predictable replies. */
 export default class ModelStub extends WorkerEntrypoint {
   async run(model: string, { messages, max_tokens }: {
     messages: { role: string; content: string }[];

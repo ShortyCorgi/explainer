@@ -1,9 +1,11 @@
 import { chatError, chatJson, unavailable } from "./chat-http.ts";
 
+/** One saved message in the transcript, also sent back to the browser. */
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 type ModelMessage = ChatMessage | { role: "system"; content: string };
 
 const MAX_HISTORY_MESSAGES = 12;
+// Explanations, quizzes, and feedback use the same model call. The prompt sets the tutor’s role.
 const TUTOR_PROMPT = [
   "You are Explainer, a friendly learning companion. Explain the learner's topic in plain language with a short example.",
   "If the learner says 'quiz me', ask one to three short questions about the latest topic. If there is no topic yet, ask them to choose one.",
@@ -11,6 +13,7 @@ const TUTOR_PROMPT = [
   "Keep replies concise. Only refer to conversation context provided here."
 ].join(" ");
 
+/** Keeps the latest six question and reply pairs, in order, without changing the old list. */
 export function appendExchange(history: ChatMessage[], message: string, answer: string): ChatMessage[] {
   return [
     ...history.slice(-(MAX_HISTORY_MESSAGES - 2)),
@@ -19,6 +22,7 @@ export function appendExchange(history: ChatMessage[], message: string, answer: 
   ];
 }
 
+/** Stores the whole transcript as one record so each exchange is saved together. */
 interface HistoryStore {
   read(): Promise<ChatMessage[] | undefined>;
   save(history: ChatMessage[]): Promise<void>;
@@ -26,6 +30,10 @@ interface HistoryStore {
 
 const busyResponse = () => chatError(409, "This chat is already waiting for a reply. Try reloading history in a moment.");
 
+/**
+ * Coordinates chat for one session. Storage and the model are supplied by the
+ * caller so this logic can run with fake dependencies in component tests.
+ */
 export class ChatSession {
   private busy = false;
 
@@ -37,6 +45,7 @@ export class ChatSession {
     this.generate = generate;
   }
 
+  /** Reads the saved transcript or returns 409 if a turn is still in progress. */
   async history(): Promise<Response> {
     if (this.busy) return busyResponse();
     try {
@@ -46,8 +55,11 @@ export class ChatSession {
     }
   }
 
+  /** Loads context, asks the model for a reply, and confirms the exchange after saving it. */
   async send(message: string): Promise<Response> {
     if (this.busy) return busyResponse();
+    // Claim the session before the first await. Another request can arrive
+    // while this one is waiting for the model, even inside one Durable Object.
     this.busy = true;
 
     try {

@@ -1,7 +1,10 @@
+/** Request validation and JSON responses shared by the chat routes. */
+
 const MAX_BODY_BYTES = 4_096;
 const MAX_MESSAGE_LENGTH = 1_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+/** Prevents browsers and intermediaries from caching chat responses. */
 export function chatJson(data: unknown, status = 200, headers?: HeadersInit): Response {
   const responseHeaders = new Headers(headers);
   responseHeaders.set("Cache-Control", "no-store");
@@ -20,6 +23,10 @@ export function isSessionId(value: unknown): value is string {
 export const invalidSession = () => chatError(400, "A valid session ID is required.");
 export const unavailable = () => chatError(503, "Chat history is unavailable right now. Please try again.");
 
+/**
+ * Reads a chat message and trims it after validation. Returns an HTTP error
+ * response if the body or its fields fail validation.
+ */
 export async function readChatRequest(request: Request): Promise<{ sessionId: string; message: string } | Response> {
   const tooLarge = () => chatError(413, "The request is too large.");
   if (Number(request.headers.get("Content-Length")) > MAX_BODY_BYTES) return tooLarge();
@@ -29,6 +36,8 @@ export async function readChatRequest(request: Request): Promise<{ sessionId: st
     return chatError(400, "Send a valid JSON request.");
   }
 
+  // Enforce the byte limit while reading. The Content-Length header can be absent,
+  // and the message length in characters is a separate limit.
   const reader = request.body.getReader();
   const bytes = new Uint8Array(MAX_BODY_BYTES);
   let length = 0;

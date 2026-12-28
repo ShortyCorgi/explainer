@@ -25,6 +25,7 @@ async function unusedPort() {
   return port;
 }
 
+/** Starts the app and model stub locally, reusing the test storage across restarts. */
 async function startWorker() {
   output = '';
   const child = spawn(process.execPath, [

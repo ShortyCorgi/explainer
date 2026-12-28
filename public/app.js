@@ -1,3 +1,5 @@
+/** Manages the chat page, including saved history, pending replies, and recovery. */
+
 const form = document.querySelector('#chat-form');
 const input = document.querySelector('#message-input');
 const conversation = document.querySelector('#conversation');
@@ -10,6 +12,7 @@ const storageKey = 'explainer-session-id';
 
 let sessionId;
 let working = false;
+// Block another send until we can show the saved transcript after an uncertain result.
 let needsHistory = false;
 
 function updateControls() {
@@ -25,6 +28,7 @@ function showStatus(message = '', offerReload = false) {
   reloadButton.hidden = !offerReload;
 }
 
+/** Renders learner and model messages as plain text, even if they contain HTML. */
 function messageElement({ role, content }) {
   const message = document.createElement('div');
   message.className = role === 'assistant' ? 'message assistant-message' : 'message user-message';
@@ -41,11 +45,13 @@ function messageElement({ role, content }) {
   return message;
 }
 
+/** Replaces the visible transcript with the saved version returned by the Worker. */
 function renderHistory(history) {
   conversation.replaceChildren(...(history.length ? history.map(messageElement) : [greeting]));
   conversation.scrollTop = conversation.scrollHeight;
 }
 
+/** Applies a 30-second browser deadline. A timeout can leave the server outcome unknown. */
 async function chatRequest(path, options) {
   const response = await fetch(path, { ...options, signal: AbortSignal.timeout(30_000) });
   const data = await response.json();
@@ -57,6 +63,7 @@ async function chatRequest(path, options) {
   return data;
 }
 
+/** Restores the transcript on page load or before the learner retries a send. */
 async function loadHistory() {
   if (working) return;
   working = true;
@@ -79,6 +86,7 @@ async function loadHistory() {
   }
 }
 
+/** Keeps the draft in the composer until the server confirms the saved exchange. */
 async function sendMessage(text) {
   const message = text.trim();
   if (!message || working || needsHistory) return;
@@ -112,6 +120,8 @@ async function sendMessage(text) {
     input.value = '';
     showStatus();
   } catch (error) {
+    // These responses mean the exchange did not save. For a lost response or
+    // a busy session, load the transcript before letting the learner send again.
     if ([400, 413, 502].includes(error.status)) {
       showStatus(error.message);
     } else {
