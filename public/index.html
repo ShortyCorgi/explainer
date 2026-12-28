@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f6fb" />
+    <title>Explainer — learn one idea at a time</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="app-card" aria-labelledby="app-title">
+        <header class="topbar">
+          <a class="brand" href="/" aria-label="Explainer home">
+            <span class="brand-mark" aria-hidden="true">e</span>
+            <span>explainer</span>
+          </a>
+          <span class="status"><span class="status-dot"></span>Ready to learn</span>
+        </header>
+
+        <div class="intro">
+          <p class="eyebrow">A small learning companion</p>
+          <h1 id="app-title">Make a tricky idea <span>click.</span></h1>
+          <p class="intro-copy">Ask about anything. Get a clear explanation, then ask for a quick quiz to see what stuck.</p>
+          <div class="suggestions" aria-label="Example topics">
+            <button type="button" class="suggestion">How do APIs work?</button>
+            <button type="button" class="suggestion">Explain compound interest</button>
+            <button type="button" class="suggestion">What is a neural network?</button>
+          </div>
+        </div>
+
+        <section id="conversation" class="conversation" aria-label="Conversation" aria-live="polite">
+          <div class="message assistant-message">
+            <span class="avatar" aria-hidden="true">e</span>
+            <p>Hi! What would you like to understand today?</p>
+          </div>
+        </section>
+
+        <form id="chat-form" class="composer">
+          <label class="sr-only" for="message-input">Ask a question</label>
+          <textarea id="message-input" name="message" rows="1" maxlength="1000" placeholder="Ask a question or say “quiz me”…" required></textarea>
+          <button id="send-button" type="submit" aria-label="Send message">
+            <span aria-hidden="true">↑</span>
+          </button>
+        </form>
+        <p class="fine-print">Your recent conversation is saved in this browser session.</p>
+      </section>
+      <footer class="page-footer">Built on Cloudflare Workers AI and Durable Objects</footer>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
